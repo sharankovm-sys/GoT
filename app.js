@@ -54,11 +54,11 @@
     const mA = best((h) => army.get(h.house) || 0), mL = best((h) => +h.lands + (+h.seas || 0)), mC = best((h) => +h.crowns || 0), mP = best((h) => +h.power), mM = best((h) => +h.muster || 0);
     return houses.map((h) => {
       const tracks = ((h.throne === 1 ? 1 : 0) + (h.fiefdoms ? (n + 1 - h.fiefdoms) / n : 0) + (h.court && h.court <= 4 ? (5 - h.court) / 4 : 0)) / 3;
-      const s = 20 * Math.min(1, h.castles / 7) + 30 * (army.get(h.house) || 0) / mA + 10 * (+h.muster || 0) / mM + 10 * (+h.lands + (+h.seas || 0)) / mL
+      const s = 20 * Math.min(1, h.castles / (+h.win || CB_WIN)) + 30 * (army.get(h.house) || 0) / mA + 10 * (+h.muster || 0) / mM + 10 * (+h.lands + (+h.seas || 0)) / mL
         + 5 * (+h.crowns || 0) / mC + 10 * Math.min(1, h.supply / 6) + 5 * h.power / mP + 10 * tracks;
       const r1 = (x) => Math.round(x * 10) / 10;
       return { house: h.house, score: Math.round(s),
-        castles_pts: r1(20 * Math.min(1, h.castles / 7)), army_pts: r1(30 * (army.get(h.house) || 0) / mA), muster_pts: r1(10 * (+h.muster || 0) / mM),
+        castles_pts: r1(20 * Math.min(1, h.castles / (+h.win || CB_WIN))), army_pts: r1(30 * (army.get(h.house) || 0) / mA), muster_pts: r1(10 * (+h.muster || 0) / mM),
         lands_pts: r1(10 * (+h.lands + (+h.seas || 0)) / mL), crowns_pts: r1(5 * (+h.crowns || 0) / mC), supply_pts: r1(10 * Math.min(1, h.supply / 6)),
         power_pts: r1(5 * h.power / mP), tracks_pts: r1(10 * tracks) };
     }).sort((a, b) => b.score - a.score);
@@ -200,18 +200,21 @@
       nm.append('b').text(r.house);
       nm.append('span').text(r.player);
 
+      const win = +r.win || CB_WIN, loyal = r.house === 'Таргариен' && win !== CB_WIN;
+      const what = loyal ? 'жетонов лояльности' : 'замков';
       const cs = row.append('div').attr('class', 'cb-rg-cell cb-rg-castles')
-        .classed('cb-warn5', +r.castles === 5).classed('cb-warn6', +r.castles >= 6)
-        .attr('title', +r.castles >= 6 ? 'До победы остался 1 замок!' : +r.castles === 5 ? 'До победы осталось 2 замка' : null);
-      const pips = cs.append('div').attr('class', 'cb-pips').attr('role', 'img').attr('aria-label', r.house + ': ' + r.castles + ' из ' + CB_WIN + ' замков');
-      for (let i = 0; i < CB_WIN; i++) {
+        .classed('cb-warn5', +r.castles === win - 2).classed('cb-warn6', +r.castles >= win - 1)
+        .attr('title', +r.castles >= win - 1 ? `До победы осталось ${win - r.castles}!` : +r.castles === win - 2 ? 'До победы осталось 2' :
+          loyal ? 'Таргариен побеждает по жетонам лояльности, а не по замкам' : null);
+      const pips = cs.append('div').attr('class', 'cb-pips').classed('cb-pips-many', win > 7).attr('role', 'img').attr('aria-label', r.house + ': ' + r.castles + ' из ' + win + ' ' + what);
+      for (let i = 0; i < win; i++) {
         const own = i < +r.castles;
         pips.append('svg').attr('class', 'cb-pip').attr('viewBox', '0 0 24 24').append('use')
           .attr('href', own ? '#cbi-castle-fill' : '#cbi-castle')
           .style('fill', own ? h.c : 'none').style('stroke', own ? h.c : 'var(--color-border-line)').style('stroke-width', 1.6);
       }
       cs.append('b').text(r.castles);
-      cs.append('small').text('/' + CB_WIN);
+      cs.append('small').text('/' + win + (loyal ? ' ж.' : ''));
 
       const cell = (cls, label, icon, value) => {
         const c = row.append('div').attr('class', 'cb-rg-cell ' + cls);
@@ -306,7 +309,7 @@
             const td = d3.select(this);
             td.selectAll('*').remove();
             td.text(c === 'power' ? '' : r[c]);
-            if (c === 'castles') td.attr('class', +r.castles >= 6 ? 'cb-warn6' : +r.castles === 5 ? 'cb-warn5' : null);
+            if (c === 'castles') { const w = +r.win || CB_WIN; td.attr('class', +r.castles >= w - 1 ? 'cb-warn6' : +r.castles === w - 2 ? 'cb-warn5' : null); }
             if (c === 'power') {
               td.append('span').text(r.power);
               const t = td.append('span').attr('class', 'cb-tokens').attr('aria-hidden', 'true');
@@ -331,7 +334,8 @@
     if (d.status !== 'ok' || !Array.isArray(d.data) || !d.data.length) { el.replaceChildren(); el.textContent = d.status === 'error' ? 'Не удалось загрузить' : '—'; return; }
     cbBars(el, d.data.map((r) => {
       const c = cbHouse(r.house).c;
-      const parts = [['Пехота', +r.footmen * 1, 1], ['Рыцари', +r.knights * 2, 0.72], ['Корабли', +r.ships * 1, 0.45], ['Осадные башни', +r.siege * 2, 0.25]];
+      const parts = [['Пехота', +r.footmen * 1, 1], ['Рыцари', +r.knights * 2, 0.72], ['Корабли', +r.ships * 1, 0.45], ['Осадные башни', +r.siege * 2, 0.25],
+        ['Драконы', Math.max(0, +r.total - +r.footmen - 2 * +r.knights - +r.ships - 2 * +r.siege), 0.15]];
       let acc = 0;
       return {
         label: r.house, text: r.total + ' силы',
