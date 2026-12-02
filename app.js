@@ -198,7 +198,8 @@
       const row = d3.select(el).append('div').attr('class', 'cb-rg cb-race-row').style('--hc', h.c).style('--ht', h.t);
       const nm = row.append('div').attr('class', 'cb-rg-name');
       nm.append('b').text(r.house);
-      nm.append('span').text(r.player);
+      nm.append('span').text(r.vassal ? 'вассал' + (r.suzerain ? ' · служит дому ' + r.suzerain : '') : r.player);
+      if (+r.loans) nm.append('span').attr('title', 'Займы Железного банка: ' + (r.loan_cards || '') + '. Проценты: −' + r.loans + ' власти в раунд').text('🏦 займов: ' + r.loans);
 
       const win = +r.win || CB_WIN, loyal = r.house === 'Таргариен' && win !== CB_WIN;
       const what = loyal ? 'жетонов лояльности' : 'замков';
@@ -374,6 +375,49 @@
       c.append('span').text('выпало ' + r.drawn);
       c.append('span').text('ждали ' + r.expected);
     });
+  });
+
+  // Сила драконов («Мать драконов»): плашка видна, только если в партии есть драконы
+  dash.draw('dragonStr', (el) => {
+    const d = dash.data('status');
+    const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0].dragon_strength : null;
+    const tile = el.closest('.cb-tile');
+    if (tile) tile.hidden = v == null;
+    el.textContent = v == null ? '—' : v;
+    if (v != null) { const sm = document.createElement('small'); sm.className = 'cb-muted'; sm.textContent = ' / 5'; el.append(sm); }
+  });
+
+  // Железный банк: слоты с займами и долги домов
+  dash.draw('bankView', (el) => {
+    const d = dash.data('bank');
+    const rows = d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
+    const sec = el.closest('section');
+    if (sec) sec.hidden = !rows.length;
+    el.replaceChildren();
+    if (!rows.length) return;
+    const braavos = (rows.find((r) => r.kind === 'braavos') || {}).house;
+    const slots = rows.filter((r) => r.kind === 'slot');
+    const row = d3.select(el).append('div').attr('class', 'cb-cards-row').style('--hc', 'var(--cb-gold)').style('--ht', '#1a1a1a');
+    row.append('b').text('Можно взять');
+    const list = row.append('div').attr('class', 'cb-card-list');
+    if (!slots.length) list.append('span').attr('class', 'cb-muted').text('свободных займов нет');
+    slots.forEach((s) => {
+      const chip = list.append('span').attr('class', 'cb-hc').attr('title', `Цена ${s.cost} жетонов власти, хозяину Браавоса — ${s.cost_braavos}`);
+      chip.append('i').text(s.cost);
+      chip.append('span').text(s.card);
+    });
+    row.append('div').attr('class', 'cb-sum').append('small').text(braavos ? 'Браавос: ' + braavos : 'Браавос ничей');
+    rows.filter((r) => r.kind === 'loan').sort((a, b) => b.count - a.count).forEach((r) => {
+      const h = cbHouse(r.house);
+      const lr = d3.select(el).append('div').attr('class', 'cb-cards-row').style('--hc', h.c).style('--ht', h.t);
+      lr.append('b').text(r.house);
+      const cl = lr.append('div').attr('class', 'cb-card-list');
+      String(r.cards || '').split(', ').filter(Boolean).forEach((c) => cl.append('span').attr('class', 'cb-hc').append('span').text(c));
+      const sum = lr.append('div').attr('class', 'cb-sum');
+      sum.append('span').text('−' + r.interest);
+      sum.append('small').text(' власти в раунд');
+    });
+    if (!rows.some((r) => r.kind === 'loan')) d3.select(el).append('p').attr('class', 'cb-sub').text('Займов пока никто не брал.');
   });
 
   dash.draw('cardsList', (el) => {
