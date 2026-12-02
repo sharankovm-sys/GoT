@@ -162,6 +162,9 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
   @media (prefers-reduced-motion: reduce) { .cb-rg-castles.cb-warn6 { animation: none; } }
   .cb-pips { display: flex; gap: 2px; }
   .cb-pip { width: 16px; height: 16px; }
+  .cb-pips.cb-pips-many { gap: 0; }
+  .cb-pips.cb-pips-many .cb-pip { width: 11px !important; height: 11px !important; }   /* 10 жетонов Таргариена */
+  .cb-rg-cell small { white-space: nowrap; }
   .cb-barrels { display: inline-flex; gap: 0; }
   .cb-barrel { width: 12px; height: 14px; }
   .cb-score { display: flex; align-items: center; gap: 10px; }
@@ -463,7 +466,7 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
 
     <section id="race">
       <h2 class="cb-h"><svg class="cb-ico"><use href="#cbi-castle"/></svg>Гонка за замками</h2>
-      <p class="cb-sub">Вся сила дома в одной строке, сверху — самый сильный по индексу. Для победы нужно 7 замков и крепостей: у кого 5 — подсвечено жёлтым, у кого 6 — красным. Короны — сколько корон в землях дома (дают власть при сборе власти и при «Игре престолов»). Найм — очки сбора войск: обычный замок даёт 1, крепость 2. Армия — сила войск на карте. «+2 м.» у земель — морские области с кораблями дома, в индексе они считаются вместе с землями. Индекс силы — итог по всем факторам от 0 до 100, как он считается — внизу страницы.</p>
+      <p class="cb-sub">Вся сила дома в одной строке, сверху — самый сильный по индексу. Для победы нужно 7 замков и крепостей (Таргариену в «Матери драконов» — жетоны лояльности, отмечены «ж.»): у кого 5 — подсвечено жёлтым, у кого 6 — красным. Короны — сколько корон в землях дома (дают власть при сборе власти и при «Игре престолов»). Найм — очки сбора войск: обычный замок даёт 1, крепость 2. Армия — сила войск на карте. «+2 м.» у земель — морские области с кораблями дома, в индексе они считаются вместе с землями. Индекс силы — итог по всем факторам от 0 до 100, как он считается — внизу страницы.</p>
       <div class="cb-rg cb-race-head" aria-hidden="true">
         <span>Дом</span>
         <span><svg class="cb-ico"><use href="#cbi-castle"/></svg>Замки</span>
@@ -552,7 +555,7 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
       <h2 class="cb-h"><svg class="cb-ico"><use href="#cbi-fist"/></svg>Военная мощь домов</h2>
       <p class="cb-lede">Сильнее всех на карте — <b data-draw="armyTop" data-source="power" data-field="house" data-row="0">—</b>: <b data-draw="armyTopV" data-source="power" data-field="total" data-row="0">—</b> силы в <b data-draw="armyTopU" data-source="power" data-field="units" data-row="0">—</b> юнитах.</p>
       <p class="cb-sub">Сила войск по правилам базовой игры: пехота 1, рыцарь 2, корабль 1, осадная башня 2 (в игре 4 только при штурме замка, здесь — средняя оценка). Без приказов, поддержки, гарнизонов и карт.</p>
-      <div class="cb-legend"><span><i style="opacity:1"></i>Пехота</span><span><i style="opacity:.72"></i>Рыцари</span><span><i style="opacity:.45"></i>Корабли</span><span><i style="opacity:.25"></i>Осадные башни</span></div>
+      <div class="cb-legend"><span><i style="opacity:1"></i>Пехота</span><span><i style="opacity:.72"></i>Рыцари</span><span><i style="opacity:.45"></i>Корабли</span><span><i style="opacity:.25"></i>Осадные башни</span><span><i style="opacity:.15"></i>Драконы</span></div>
       <div class="cb-chart" id="power-chart" data-draw="powerChart" data-source="power"></div>
     </section>
 
