@@ -462,6 +462,7 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
       <div class="cb-tile" id="kpi-raids" style="--acc: var(--cb-ember)"><div class="cb-tile-label"><svg class="cb-ico"><use href="#cbi-flame"/></svg>Набегов</div><div class="cb-tile-value" data-draw="raidsN" data-source="status" data-field="raids" data-row="0">—</div></div>
       <div class="cb-tile" id="kpi-supports" style="--acc: var(--cb-moss)"><div class="cb-tile-label"><svg class="cb-ico"><use href="#cbi-shield"/></svg>Поддержек в боях</div><div class="cb-tile-value" data-draw="supportsN" data-source="status" data-field="supports" data-row="0">—</div></div>
       <div class="cb-tile" id="kpi-log" style="--acc: var(--cb-violet)"><div class="cb-tile-label"><svg class="cb-ico"><use href="#cbi-scroll"/></svg>Записей в логе</div><div class="cb-tile-value" data-draw="logN" data-source="status" data-field="log_entries" data-row="0">—</div></div>
+      <div class="cb-tile" id="kpi-dragon" style="--acc: #b0606c" hidden><div class="cb-tile-label"><svg class="cb-ico"><use href="#cbi-flame"/></svg>Сила драконов</div><div class="cb-tile-value" data-draw="dragonStr" data-source="status" data-field="dragon_strength" data-row="0">—</div></div>
     </section>
 
     <section id="race">
@@ -584,6 +585,12 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
       <h2 class="cb-h"><svg class="cb-ico"><use href="#cbi-cards"/></svg>Карты домов</h2>
       <p class="cb-sub">Число в кружке — сила карты в бою. Зачёркнутые уже сыграны и вернутся, когда дом разыграет все карты.</p>
       <div class="cb-cards" data-draw="cardsList" data-source="cards"></div>
+    </section>
+
+    <section id="iron-bank" hidden>
+      <h2 class="cb-h"><svg class="cb-ico"><use href="#cbi-token"/></svg>Железный банк</h2>
+      <p class="cb-sub">Займы, которые сейчас можно взять, и кто сколько должен. Каждый взятый займ стоит 1 жетон власти в раунд (проценты). Хозяин Браавоса берёт займы на 1 жетон дешевле. Названия карт — наш перевод.</p>
+      <div class="cb-cards" data-draw="bankView" data-source="bank"></div>
     </section>
   </div>
 
