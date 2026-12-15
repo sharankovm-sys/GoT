@@ -32,7 +32,7 @@
 </style>
 <script src="d3.min.js"></script>
 <script>window.CB_V = Math.floor(Date.now() / 60000); /* свежие файлы, а не копия из кэша браузера */
-document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
+document.write('<script src="games.js?v=' + CB_V + '"><\/script><script src="luck-all.js?v=' + CB_V + '"><\/script>');</script>
 <script>(function () {
   /* какую партию показать: ?game=<id> в адресе, иначе первая в списке (идущая) */
   var games = window.CB_GAMES || [], ids = games.map(function (g) { return g.id; });
@@ -387,6 +387,10 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
     .cb-game:hover { background: color-mix(in srgb, var(--cb-gold) 6%, transparent); }
     .cb-game[aria-current=page] { border-left-color: var(--cb-gold); background: color-mix(in srgb, var(--cb-gold) 12%, transparent); }
   }
+  .cb-scope { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cb-scroll { max-height: 440px; overflow-y: auto; }
+  .cb-h3 { font-family: var(--cb-serif); font-weight: 400; font-size: 18px; margin: 18px 0 8px; }
+  #tob-luck .cb-table td, #tob-luck .cb-table th { white-space: nowrap; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -416,6 +420,7 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
     <symbol id="cbi-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M7.5 15l3.5-4 3 2.5L19 7.5"/></symbol>
     <symbol id="cbi-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></symbol>
     <symbol id="cbi-towers" viewBox="0 0 24 24"><path d="M3 21V7h1.5V5H6v2h1.5V5H9v2h1.5v14M13.5 21V11H15V9h1.5v2H18V9h1.5v2H21v10M2 21h20M6.75 21v-3a1 1 0 0 1 1.5 0v3"/></symbol>
+      <symbol id="cbi-skull" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.6 3 5.8V20h10v-3.2c1.8-1.2 3-3.2 3-5.8a8 8 0 0 0-8-8z"/><circle cx="9" cy="11.5" r="1.6"/><circle cx="15" cy="11.5" r="1.6"/><path d="M10 20v-2M14 20v-2"/></symbol>
   </defs>
 </svg>
 
@@ -664,6 +669,28 @@ document.write('<script src="games.js?v=' + CB_V + '"><\/script>');</script>
             <tbody data-draw="battlesBody"></tbody>
           </table>
         </div>
+      </section>
+    </div>
+    <div class="cb-panel" id="tob-luck" hidden>
+      <div class="cb-scope" role="group" aria-label="Какие партии считать">
+        <button type="button" class="cb-fchip" data-scope="game" aria-pressed="true">Эта партия</button>
+        <button type="button" class="cb-fchip" data-scope="all" aria-pressed="false">Все партии</button>
+      </div>
+      <section class="cb-card" id="luck-flip">
+        <h2 class="cb-h"><svg class="cb-ico"><use href="#cbi-dice"/></svg>Рейтинг везунчика</h2>
+        <p class="cb-sub">Считаются только бои, где карты перевеса сменили победителя. Чем менее вероятным был переворот до добора, тем больше вклад: тот, кому повезло, получает +(1 − q), тот, у кого отняли победу, −(1 − q), где q — шанс переворота. Если с картами победил тот же, кто побеждал без них, вклад ноль. «Ожидалось» — сумма шансов переворота в боях, где игрок проигрывал (за) или побеждал (против) без карт.</p>
+        <div id="flip-sum"></div>
+        <h3 class="cb-h3">Перевороты</h3>
+        <div id="flip-list"></div>
+        <p class="cb-sub" id="flip-skip"></p>
+      </section>
+      <section class="cb-card" id="luck-cas">
+        <h2 class="cb-h"><svg class="cb-ico"><use href="#cbi-skull"/></svg>Удача по потерям</h2>
+        <p class="cb-sub">Сколько ценности фигур игрок выиграл или потерял из-за мечей, башен и черепов на картах перевеса: пехота и корабль — 1, рыцарь и осадная башня — 2, дракон — 4. Потери сравниваются с тем же боем и тем же победителем, но без символов на картах перевеса. Редкие эффекты весят больше: вклад = разница × (1 − q). Расчёт упрощённый: бои, где на потери повлияли отступление или снабжение либо способности карт, меняющие мечи и башни, не считаются.</p>
+        <div id="cas-sum"></div>
+        <h3 class="cb-h3">Бои, где символы изменили потери</h3>
+        <div id="cas-list"></div>
+        <p class="cb-sub" id="cas-skip"></p>
       </section>
     </div>
   </div>
