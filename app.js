@@ -535,3 +535,148 @@
       cbLine(el, CB_HIST.data[name], aria);
     });
   });
+
+  // ================= удача перевеса: «Рейтинг везунчика» и «Удача по потерям»
+  (function () {
+    const root = document.getElementById('tob-luck');
+    if (!root) return;
+    const own = { flip: (window.CB_DATA || {}).tob_flip || [], cas: (window.CB_DATA || {}).tob_cas || [] };
+    const all = window.CB_LUCK_ALL || { flip: own.flip, cas: own.cas };
+    if (!own.flip.length && !own.cas.length && !(all.flip || []).length && !(all.cas || []).length) return;
+    root.hidden = false;
+    let scope = own.flip.length || own.cas.length ? 'game' : 'all';
+
+    const num = (v, d = 2, sign = true) => (v == null || isNaN(v) ? '—'
+      : ((sign && v > 0 ? '+' : '') + (+v).toFixed(d)).replace('.', ',').replace('-', '−'));
+    const pct = (v) => (v == null ? '—' : (v * 100).toFixed(2).replace('.', ',') + '%');
+    const tone = (v) => (v > 0.0005 ? 'cb-luck-good' : v < -0.0005 ? 'cb-luck-bad' : '');
+    const who = (r) => (r.player && r.player !== 'вассал' ? r.player : 'вассал · ' + r.house);
+
+    function table(box, cols, rows, opts) {
+      opts = opts || {};
+      box.replaceChildren();
+      if (!rows.length) { const p = document.createElement('p'); p.className = 'cb-sub'; p.textContent = opts.empty || '—'; box.append(p); return; }
+      const wrap = document.createElement('div'); wrap.className = 'cb-wrap' + (opts.scroll ? ' cb-scroll' : '');
+      const t = document.createElement('table'); t.className = 'cb-table';
+      const tr0 = document.createElement('tr');
+      cols.forEach((c) => { const th = document.createElement('th'); th.textContent = c.label; if (c.left) th.className = 'cb-l'; tr0.append(th); });
+      const thead = document.createElement('thead'); thead.append(tr0); t.append(thead);
+      const tb = document.createElement('tbody');
+      rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        if (opts.colorBy) tr.style.setProperty('--hc', cbHouse(opts.colorBy(r)).c);
+        cols.forEach((c) => {
+          const td = document.createElement('td');
+          const v = c.get ? c.get(r) : r[c.key];
+          td.textContent = c.fmt ? c.fmt(v, r) : (v ?? '');
+          const cls = [c.left ? 'cb-l' : '', c.tone ? tone(v) : ''].join(' ').trim();
+          if (cls) td.className = cls;
+          if (c.title) td.title = c.title(r);
+          tr.append(td);
+        });
+        tb.append(tr);
+      });
+      t.append(tb); wrap.append(t); box.append(wrap);
+    }
+
+    function skipped(box, rows) {
+      const seen = new Map();
+      rows.filter((r) => r.status === 'skip').forEach((r) => {
+        const k = (r.game || '') + '#' + r.combat;
+        if (!seen.has(k)) seen.set(k, r.reason);
+      });
+      const by = {};
+      seen.forEach((why) => { by[why] = (by[why] || 0) + 1; });
+      box.textContent = seen.size ? 'Не рассчитано боёв: ' + seen.size + ' (' + Object.entries(by).map(([k, v]) => k + ' — ' + v).join('; ') + ').' : '';
+    }
+
+    function byPlayer(rows, extra) {
+      const m = new Map();
+      rows.forEach((r) => {
+        const k = who(r);
+        if (!m.has(k)) m.set(k, { player: k, houses: new Set(), score: 0, ok: 0, skip: 0, house0: r.house, ...extra() });
+        const e = m.get(k);
+        e.houses.add(r.house);
+        if (r.status === 'ok') e.ok += 1; else e.skip += 1;
+        if (r.status === 'ok') e.score += +r.score || 0;
+        e.add && e.add(r);
+      });
+      return [...m.values()].map((e) => ({ ...e, houses: [...e.houses].join(', ') })).sort((a, b) => b.score - a.score);
+    }
+
+    function render() {
+      root.querySelectorAll('[data-scope]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === scope)));
+      const src = scope === 'all' ? all : own;
+      const many = scope === 'all';
+      const flip = src.flip || [], cas = src.cas || [];
+      const gameCol = many ? [{ label: 'Партия', key: 'game_name', left: true }] : [];
+
+      // ---- рейтинг везунчика
+      const fp = byPlayer(flip, () => ({ forN: 0, againstN: 0, expFor: 0, expAgainst: 0 }));
+      fp.forEach((e) => {
+        flip.filter((r) => who(r) === e.player && r.status === 'ok').forEach((r) => {
+          if (r.flip && r.score > 0) e.forN += 1;
+          if (r.flip && r.score < 0) e.againstN += 1;
+          if (r.v0 === 0) e.expFor += r.q; else e.expAgainst += r.q;
+        });
+      });
+      table(document.getElementById('flip-sum'), [
+        { label: 'Игрок', key: 'player', left: true },
+        { label: many ? 'Дома' : 'Дом', key: 'houses', left: true },
+        { label: 'Рейтинг', key: 'score', fmt: (v, r) => (r.ok ? num(v) : '—'), tone: true },
+        { label: 'Перевороты за / против', get: (r) => r.forN + ' / ' + r.againstN },
+        { label: 'Ожидалось за / против', get: (r) => num(r.expFor, 2, false) + ' / ' + num(r.expAgainst, 2, false) },
+        { label: 'Боёв рассчитано', key: 'ok' },
+        { label: 'Пропущено', key: 'skip' },
+      ], fp, { colorBy: (r) => r.house0, empty: 'Боёв с картами перевеса пока нет.' });
+      const flips = flip.filter((r) => r.status === 'ok' && r.flip && r.score > 0)
+        .sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
+      table(document.getElementById('flip-list'), [
+        ...gameCol,
+        { label: 'Раунд', key: 'round' },
+        { label: 'Где', key: 'region', left: true },
+        { label: 'Перевернул', get: (r) => r.house + ' (' + who(r) + ')', left: true },
+        { label: 'Карта', key: 'tob' },
+        { label: 'Против', get: (r) => r.opp_house + ' (' + (r.opp_player !== 'вассал' ? r.opp_player : 'вассал') + ')', left: true },
+        { label: 'Карта', key: 'opp_tob' },
+        { label: 'Шанс (q)', key: 'q', fmt: pct },
+        { label: 'Вклад', get: (r) => num(r.score) + ' / ' + num(-r.score) },
+      ], flips, { colorBy: (r) => r.house, scroll: true, empty: 'Ни разу карты перевеса не сменили победителя.' });
+      skipped(document.getElementById('flip-skip'), flip);
+
+      // ---- удача по потерям
+      const cp = byPlayer(cas, () => ({ effects: 0 }));
+      cp.forEach((e) => {
+        e.effects = cas.filter((r) => who(r) === e.player && r.status === 'ok' && (r.d || r.opp_d)).length;
+      });
+      table(document.getElementById('cas-sum'), [
+        { label: 'Игрок', key: 'player', left: true },
+        { label: many ? 'Дома' : 'Дом', key: 'houses', left: true },
+        { label: 'Баллы', key: 'score', fmt: (v, r) => (r.ok ? num(v) : '—'), tone: true },
+        { label: 'Боёв с эффектом', key: 'effects' },
+        { label: 'Боёв рассчитано', key: 'ok' },
+        { label: 'Пропущено', key: 'skip' },
+      ], cp, { colorBy: (r) => r.house0, empty: 'Боёв с картами перевеса пока нет.' });
+      const eff = cas.filter((r) => r.status === 'ok' && r.won && (r.d || r.opp_d))
+        .sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
+      const loss = (lost, cf) => String(lost) + (lost !== cf ? ' вместо ' + cf : '');
+      table(document.getElementById('cas-list'), [
+        ...gameCol,
+        { label: 'Раунд', key: 'round' },
+        { label: 'Где', key: 'region', left: true },
+        { label: 'Победитель', get: (r) => r.house + ' · ' + r.tob, left: true },
+        { label: 'Его потери', get: (r) => loss(r.lost, r.lost_cf), left: true, title: () => 'ценность фигур: пехота и корабль 1, рыцарь и осадная башня 2, дракон 4' },
+        { label: 'Проигравший', get: (r) => r.opp_house + ' · ' + r.opp_tob, left: true },
+        { label: 'Его потери', get: (r) => {
+          const o = cas.find((x) => x.game === r.game && x.combat === r.combat && x.house === r.opp_house);
+          return o ? loss(o.lost, o.lost_cf) : '—';
+        }, left: true },
+        { label: 'q', get: (r) => [r.q, r.opp_q].filter((x) => x != null).map(pct).join(' / ') || '—' },
+        { label: 'Вклад', get: (r) => num(r.score) + ' / ' + num(-r.score), title: () => 'победителю / проигравшему' },
+      ], eff, { colorBy: (r) => r.house, scroll: true, empty: 'Символы на картах перевеса пока ни разу не изменили потери.' });
+      skipped(document.getElementById('cas-skip'), cas);
+    }
+
+    root.querySelectorAll('[data-scope]').forEach((b) => b.addEventListener('click', () => { scope = b.dataset.scope; render(); }));
+    render();
+  })();
